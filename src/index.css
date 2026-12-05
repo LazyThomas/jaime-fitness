@@ -1,23 +1,23 @@
 @import '@fontsource-variable/outfit';
 @import '@fontsource-variable/inter';
 
-/* Bloom: fresh green field, white cards, coral accent. Outfit for numbers and headings, Inter for text. */
+/* Bloom: red theme. Warm rose ground, white cards, bold red brand. Outfit for numbers and headings, Inter for text. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#eef6f0, #0e1a14);
-  --card: light-dark(#ffffff, #16251d);
-  --card2: light-dark(#f5faf6, #1c2e24);
-  --ink: light-dark(#13261b, #e8f3ec);
-  --mut: light-dark(#587062, #93ae9e);
-  --line: light-dark(#dcebe1, #263c30);
-  --acc: #ff6b57;
+  --bg: light-dark(#fbf0f0, #1a0d10);
+  --card: light-dark(#ffffff, #261418);
+  --card2: light-dark(#fdf5f5, #31191f);
+  --ink: light-dark(#2a1215, #f7e9eb);
+  --mut: light-dark(#7d5a5f, #c09ca1);
+  --line: light-dark(#f1dcde, #40242a);
+  --acc: light-dark(#d62839, #ff4f5e);
   --acc-ink: #ffffff;
-  --grn: light-dark(#1f9d55, #4bd286);
+  --grn: light-dark(#d62839, #ff5f6d);
   --p: light-dark(#7b61ff, #a594ff);
   --c: light-dark(#f2a20c, #ffc24d);
-  --f: light-dark(#e2557e, #ff86a8);
+  --f: light-dark(#0f9488, #3cc9bb);
   --water: light-dark(#2b8fe0, #5db4ff);
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(10 40 20 / 0.06);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(80 10 20 / 0.07);
   --r: 18px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);

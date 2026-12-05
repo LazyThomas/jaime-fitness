@@ -46,7 +46,7 @@ export function Today() {
       {/* calories */}
       <div className="card">
         <div className="row" style={{ gap: 20 }}>
-          <Ring value={s.food.kcal} max={s.budget} color={over ? 'var(--acc)' : 'var(--grn)'}>
+          <Ring value={s.food.kcal} max={s.budget} color={over ? 'var(--c)' : 'var(--grn)'}>
             <b>{Math.abs(r0(s.remaining)).toLocaleString()}</b>
             <span className="small mut">{over ? 'over' : 'left'}</span>
           </Ring>

@@ -25,7 +25,7 @@ function useTheme() {
     if (theme === 'system') delete root.dataset.theme
     else root.dataset.theme = theme
     const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e1a14' : '#eef6f0')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1a0d10' : '#fbf0f0')
   }, [theme])
 }
 
