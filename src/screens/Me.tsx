@@ -3,6 +3,7 @@ import { calorieGoal, fmtWeight, todayKey } from '../lib/calc'
 import { useStore, weightOn } from '../lib/store'
 import { Icon, Sheet, useToast } from '../ui'
 import { ProfileForm } from './ProfileForm'
+import { SyncCard } from './SyncSetup'
 
 export function Me() {
   const profile = useStore((s) => s.profile)!
@@ -35,6 +36,9 @@ export function Me() {
           <button className="btn sm ghost" onClick={() => setEditing(true)}>{Icon.edit} Edit</button>
         </div>
       </div>
+
+      <h2 className="section-title">Sync</h2>
+      <SyncCard />
 
       <h2 className="section-title">Appearance</h2>
       <div className="seg">
@@ -71,14 +75,12 @@ export function Me() {
         <input className="input" placeholder="Personal USDA API key (optional)" value={usdaKey} onChange={(e) => set({ usdaKey: e.target.value.trim() })} autoComplete="off" spellCheck={false} />
       </div>
 
-      <h2 className="section-title">Data</h2>
-      <div className="card small mut">Everything is saved on this phone. Login with sync across devices is coming next.</div>
       <button
         className="btn plain block"
         style={{ marginTop: 8 }}
         onClick={() => {
-          if (confirm('Erase all data on this phone? This cannot be undone.')) {
-            localStorage.removeItem('bloom-v1')
+          if (confirm('Erase all data on this phone? Anything already synced stays in GitHub.')) {
+            Object.keys(localStorage).filter((k) => k.startsWith('bloom')).forEach((k) => localStorage.removeItem(k))
             location.reload()
           }
         }}

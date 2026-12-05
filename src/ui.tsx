@@ -31,6 +31,7 @@ export const Icon = {
   cart: P('M3 4h2l2.5 11h11L21 7H7M9 20a1 1 0 100-2 1 1 0 000 2zM18 20a1 1 0 100-2 1 1 0 000 2z'),
   bell: P('M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0'),
   edit: P('M4 20h4L19 9l-4-4L4 16v4z'),
+  sync: P('M20 11a8 8 0 00-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0014.3 4.9L20 16M20 20v-4h-4'),
 }
 
 /* ---------- bottom sheet with enter/exit transitions ---------- */

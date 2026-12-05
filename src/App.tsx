@@ -8,6 +8,7 @@ import { Plan } from './screens/Plan'
 import { FastScreen } from './screens/Fast'
 import { Me } from './screens/Me'
 import { DEFAULT_PROFILE, ProfileForm } from './screens/ProfileForm'
+import { SyncSheet } from './screens/SyncSetup'
 
 type Tab = 'today' | 'progress' | 'plan' | 'fast' | 'me'
 const TABS: [Tab, string, React.ReactNode][] = [
@@ -69,6 +70,7 @@ function Screen({ tab }: { tab: Tab }) {
 function Welcome() {
   const setProfile = useStore((s) => s.setProfile)
   const setWeight = useStore((s) => s.setWeight)
+  const [sync, setSync] = useState(false)
   return (
     <div className="stack" style={{ paddingTop: 12 }}>
       <div>
@@ -76,6 +78,10 @@ function Welcome() {
         <h1 style={{ fontSize: 36, lineHeight: 1.1 }}>Welcome to Bloom</h1>
         <p className="mut" style={{ margin: '8px 0 0' }}>A few details and we'll work out your daily calories and macros. You can change any of this later.</p>
       </div>
+      <button className="btn ghost block" onClick={() => setSync(true)}>
+        {Icon.sync} Use sync from another phone
+      </button>
+      <SyncSheet open={sync} onClose={() => setSync(false)} />
       <ProfileForm
         initial={DEFAULT_PROFILE}
         saveLabel="Start tracking"
