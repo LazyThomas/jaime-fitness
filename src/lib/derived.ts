@@ -1,4 +1,4 @@
-import { calorieGoal, macroGrams, stepsKcal, todayKey, addDays } from './calc'
+import { calorieGoal, macroTargets, stepsKcal, todayKey, addDays } from './calc'
 import { totals, weightOn, useStore, emptyDay, type Day } from './store'
 
 export const STEP_BASELINE = 5000
@@ -19,7 +19,7 @@ export function summarize(day: Day, k: string, profile: NonNullable<ReturnType<t
   const steps = stepsKcal(Math.max(0, day.steps - STEP_BASELINE), w)
   const exercise = profile.addBackExercise ? cardio + steps : 0
   const budget = goal + exercise
-  const macros = macroGrams(budget, profile.macros)
+  const macros = macroTargets(profile, budget)
   return { w, goal, food, cardio, steps, exercise, budget, remaining: budget - food.kcal, macros, day }
 }
 

@@ -30,7 +30,7 @@ export function Me() {
             <div className="small mut">Daily goal</div>
             <div className="num" style={{ fontSize: 28, fontWeight: 600 }}>{calorieGoal(profile, w).toLocaleString()} kcal</div>
             <div className="small mut">
-              {profile.mode === 'lose' ? `Lose ${profile.ratePerWeekLb} lb/week` : profile.mode === 'gain' ? `Gain ${profile.ratePerWeekLb} lb/week` : 'Maintain'} · {fmtWeight(w, profile.units)}
+              {profile.manualKcal ? 'Set by you' : profile.mode === 'lose' ? `Lose ${profile.ratePerWeekLb} lb/week` : profile.mode === 'gain' ? `Gain ${profile.ratePerWeekLb} lb/week` : 'Maintain'} · {fmtWeight(w, profile.units)}
             </div>
           </div>
           <button className="btn sm ghost" onClick={() => setEditing(true)}>{Icon.edit} Edit</button>
