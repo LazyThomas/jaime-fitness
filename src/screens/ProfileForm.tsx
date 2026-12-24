@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ACTIVITY, calorieGoal, kgToLb, lbToKg, macroGrams, r1, type Activity, type Profile } from '../lib/calc'
+import { ACTIVITY, calculatedGoal, kcalFloor, kgToLb, lbToKg, macroKcal, macroTargets, r1, type Activity, type Macros, type Profile } from '../lib/calc'
 import { NumInput } from '../ui'
 
 export const MACRO_PRESETS = [
@@ -7,6 +7,10 @@ export const MACRO_PRESETS = [
   { id: 'pro', label: 'High protein', m: { p: 40, c: 30, f: 30 } },
   { id: 'low', label: 'Lower carb', m: { p: 35, c: 25, f: 40 } },
 ]
+
+// Guards against typos in a hand-typed goal; anything under the usual floor also gets a note.
+const MIN_KCAL = 800
+const MAX_KCAL = 6000
 
 export const DEFAULT_PROFILE: Profile = {
   name: '',
@@ -43,16 +47,48 @@ export function ProfileForm({
   const [wt, setWt] = useState<number | ''>(r1(imp ? kgToLb(currentWeightKg ?? p.startWeightKg) : currentWeightKg ?? p.startWeightKg))
   const [gw, setGw] = useState<number | ''>(p.goalWeightKg ? r1(imp ? kgToLb(p.goalWeightKg) : p.goalWeightKg) : '')
   const [cm, setCm] = useState<number | ''>(Math.round(p.heightCm))
+  // Kept beside the profile so switching back and forth doesn't lose what she typed.
+  const [ownKcal, setOwnKcal] = useState(p.manualKcal != null)
+  const [kcalIn, setKcalIn] = useState<number | ''>(p.manualKcal ?? '')
+  const [ownMacros, setOwnMacros] = useState(p.manualMacros != null)
+  const [grams, setGrams] = useState<Record<keyof Macros, number | ''>>(p.manualMacros ?? { p: '', c: '', f: '' })
   const up = (x: Partial<Profile>) => setP((o) => ({ ...o, ...x }))
 
   const heightCm = imp ? ((Number(ft) || 0) * 12 + (Number(inch) || 0)) * 2.54 : Number(cm) || 0
   const weightKg = imp ? lbToKg(Number(wt) || 0) : Number(wt) || 0
   const goalKg = gw === '' ? undefined : imp ? lbToKg(gw) : gw
-  const merged: Profile = { ...p, heightCm, goalWeightKg: goalKg, startWeightKg: currentWeightKg ? p.startWeightKg : weightKg }
+  const pctOk = p.macros.p + p.macros.c + p.macros.f === 100
+  const gramsNum: Macros = { p: Math.round(Number(grams.p)), c: Math.round(Number(grams.c)), f: Math.round(Number(grams.f)) }
+  const gramKcal = macroKcal(gramsNum)
+  const gramsOk = grams.p !== '' && grams.c !== '' && grams.f !== '' && gramKcal > 0
+  const ownKcalNum = Math.round(Number(kcalIn))
+  const kcalOk = !ownKcal || (ownKcalNum >= MIN_KCAL && ownKcalNum <= MAX_KCAL)
+  const merged: Profile = {
+    ...p,
+    heightCm,
+    goalWeightKg: goalKg,
+    startWeightKg: currentWeightKg ? p.startWeightKg : weightKg,
+    // A half-edited split shouldn't be saved while grams are in charge.
+    macros: pctOk ? p.macros : initial.macros,
+    manualKcal: ownKcal ? ownKcalNum : undefined,
+    manualMacros: ownMacros ? gramsNum : undefined,
+  }
   const valid = heightCm > 100 && weightKg > 30 && p.age >= 13 && p.age < 100
-  const kcal = valid ? calorieGoal(merged, weightKg) : 0
-  const g = macroGrams(kcal, p.macros)
+  const calculated = valid ? calculatedGoal(merged, weightKg) : 0
+  const kcal = ownKcal ? ownKcalNum : calculated
+  const g = macroTargets(merged, kcal)
   const macroSum = p.macros.p + p.macros.c + p.macros.f
+  const canSave = valid && kcalOk && (ownMacros ? gramsOk : pctOk)
+
+  // First switch to manual starts from the numbers she already has.
+  const pickOwnKcal = () => {
+    if (kcalIn === '' && calculated) setKcalIn(calculated)
+    setOwnKcal(true)
+  }
+  const pickOwnMacros = () => {
+    if (grams.p === '' && grams.c === '' && grams.f === '' && kcal) setGrams(g)
+    setOwnMacros(true)
+  }
 
   const switchUnits = (u: Profile['units']) => {
     if (u === p.units) return
@@ -75,7 +111,7 @@ export function ProfileForm({
       className="stack"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid && macroSum === 100) onSave(merged, weightKg)
+        if (canSave) onSave(merged, weightKg)
       }}
     >
       <label className="field">
@@ -153,7 +189,29 @@ export function ProfileForm({
           ))}
         </div>
       </div>
-      {p.mode !== 'keep' && (
+      <div className="field">
+        <span>Daily calories</span>
+        <div className="seg">
+          <button type="button" aria-pressed={!ownKcal} onClick={() => setOwnKcal(false)}>Calculated</button>
+          <button type="button" aria-pressed={ownKcal} onClick={pickOwnKcal}>Set my own</button>
+        </div>
+      </div>
+      {ownKcal && (
+        <div className="field">
+          <label className="field">
+            <span>Calories per day</span>
+            <NumInput value={kcalIn} onChange={setKcalIn} inputMode="numeric" />
+          </label>
+          {!kcalOk ? (
+            <p className="small" style={{ color: 'var(--acc)', margin: 0 }}>Enter a number from {MIN_KCAL} to {MAX_KCAL.toLocaleString()}.</p>
+          ) : ownKcalNum < kcalFloor(p.sex) ? (
+            <p className="small mut" style={{ margin: 0 }}>Under {kcalFloor(p.sex).toLocaleString()} a day is best done with a doctor's guidance.</p>
+          ) : calculated ? (
+            <p className="small mut" style={{ margin: 0 }}>The calculated goal is {calculated.toLocaleString()}.</p>
+          ) : null}
+        </div>
+      )}
+      {!ownKcal && p.mode !== 'keep' && (
         <div className="field">
           <span>Pace per week</span>
           <div className="seg">
@@ -167,30 +225,63 @@ export function ProfileForm({
       )}
 
       <div className="field">
-        <span>Macro split</span>
-        <div className="chips">
-          {MACRO_PRESETS.map((m) => (
-            <button
-              type="button"
-              className="chip"
-              key={m.id}
-              aria-pressed={m.m.p === p.macros.p && m.m.c === p.macros.c && m.m.f === p.macros.f}
-              onClick={() => up({ macros: m.m })}
-            >
-              {m.label}
-            </button>
-          ))}
+        <span>Macros</span>
+        <div className="seg">
+          <button type="button" aria-pressed={!ownMacros} onClick={() => setOwnMacros(false)}>By percentage</button>
+          <button type="button" aria-pressed={ownMacros} onClick={pickOwnMacros}>By grams</button>
         </div>
-        <div className="grid3" style={{ marginTop: 6 }}>
-          {(['p', 'c', 'f'] as const).map((k) => (
-            <label className="field" key={k}>
-              <span>{k === 'p' ? 'Protein %' : k === 'c' ? 'Carbs %' : 'Fat %'}</span>
-              <NumInput value={p.macros[k]} onChange={(n) => up({ macros: { ...p.macros, [k]: Number(n) || 0 } })} inputMode="numeric" />
-            </label>
-          ))}
-        </div>
-        {macroSum !== 100 && <p className="small" style={{ color: 'var(--acc)', margin: 0 }}>These add up to {macroSum}%. Make them total 100%.</p>}
       </div>
+      {ownMacros ? (
+        <div className="field">
+          <div className="grid3">
+            {(['p', 'c', 'f'] as const).map((k) => (
+              <label className="field" key={k}>
+                <span>{k === 'p' ? 'Protein (g)' : k === 'c' ? 'Carbs (g)' : 'Fat (g)'}</span>
+                <NumInput value={grams[k]} onChange={(n) => setGrams({ ...grams, [k]: n })} inputMode="numeric" />
+              </label>
+            ))}
+          </div>
+          {!gramsOk ? (
+            <p className="small" style={{ color: 'var(--acc)', margin: 0 }}>Fill in all three to save.</p>
+          ) : valid && kcalOk && Math.abs(gramKcal - kcal) > 25 ? (
+            <div className="row between">
+              <p className="small mut" style={{ margin: 0 }}>
+                These add up to {gramKcal.toLocaleString()} kcal, {Math.abs(gramKcal - kcal).toLocaleString()} {gramKcal > kcal ? 'over' : 'under'} your daily goal.
+              </p>
+              {gramKcal >= MIN_KCAL && gramKcal <= MAX_KCAL && (
+                <button type="button" className="btn sm ghost" style={{ flex: 'none' }} onClick={() => { setOwnKcal(true); setKcalIn(gramKcal) }}>
+                  Use {gramKcal.toLocaleString()}
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="field">
+            <div className="chips">
+              {MACRO_PRESETS.map((m) => (
+                <button
+                  type="button"
+                  className="chip"
+                  key={m.id}
+                  aria-pressed={m.m.p === p.macros.p && m.m.c === p.macros.c && m.m.f === p.macros.f}
+                  onClick={() => up({ macros: m.m })}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid3" style={{ marginTop: 6 }}>
+              {(['p', 'c', 'f'] as const).map((k) => (
+                <label className="field" key={k}>
+                  <span>{k === 'p' ? 'Protein %' : k === 'c' ? 'Carbs %' : 'Fat %'}</span>
+                  <NumInput value={p.macros[k]} onChange={(n) => up({ macros: { ...p.macros, [k]: Number(n) || 0 } })} inputMode="numeric" />
+                </label>
+              ))}
+            </div>
+            {!pctOk && <p className="small" style={{ color: 'var(--acc)', margin: 0 }}>These add up to {macroSum}%. Make them total 100%.</p>}
+        </div>
+      )}
 
       <div className="grid2">
         <label className="field">
@@ -212,7 +303,7 @@ export function ProfileForm({
         </span>
       </label>
 
-      {valid && (
+      {canSave && (
         <div className="card center" style={{ background: 'var(--card2)' }}>
           <div className="small mut">Daily calorie goal</div>
           <div className="num" style={{ fontSize: 40, fontWeight: 600 }}>{kcal.toLocaleString()}</div>
@@ -221,7 +312,7 @@ export function ProfileForm({
           </div>
         </div>
       )}
-      <button className="btn block" disabled={!valid || macroSum !== 100}>{saveLabel}</button>
+      <button className="btn block" disabled={!canSave}>{saveLabel}</button>
     </form>
   )
 }

@@ -38,6 +38,8 @@ export const ACTIVITY: Record<Activity, { label: string; hint: string; factor: n
   very: { label: 'Athlete', hint: 'Hard training twice a day', factor: 1.9 },
 }
 
+export interface Macros { p: number; c: number; f: number }
+
 export interface Profile {
   name: string
   sex: Sex
@@ -49,7 +51,11 @@ export interface Profile {
   /** pounds per week for lose/gain */
   ratePerWeekLb: number
   goalWeightKg?: number
-  macros: { p: number; c: number; f: number } // percent of calories
+  macros: Macros // percent of calories
+  /** Her own daily calories. When unset, the goal is calculated from her stats. */
+  manualKcal?: number
+  /** Her own targets in grams. When unset, targets follow the `macros` percentages. */
+  manualMacros?: Macros
   waterGoalCups: number
   stepGoal: number
   addBackExercise: boolean
@@ -61,21 +67,35 @@ export function bmr(p: Pick<Profile, 'sex' | 'age' | 'heightCm'>, weightKg: numb
   return 10 * weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'male' ? 5 : -161)
 }
 
-export function calorieGoal(p: Profile, weightKg: number) {
+/** Lowest daily goal the calculator will suggest. */
+export const kcalFloor = (sex: Sex) => (sex === 'female' ? 1200 : 1500)
+
+/** The goal worked out from stats, activity and pace, ignoring any manual goal. */
+export function calculatedGoal(p: Profile, weightKg: number) {
   const tdee = bmr(p, weightKg) * ACTIVITY[p.activity].factor
   // 1 lb of body weight is roughly 3500 kcal, so 1 lb/week is 500 kcal/day.
   const delta = p.mode === 'keep' ? 0 : (p.mode === 'lose' ? -1 : 1) * p.ratePerWeekLb * 500
-  const floor = p.sex === 'female' ? 1200 : 1500
-  return Math.round(Math.max(floor, tdee + delta) / 10) * 10
+  return Math.round(Math.max(kcalFloor(p.sex), tdee + delta) / 10) * 10
 }
 
-export function macroGrams(kcal: number, m: Profile['macros']) {
+export function calorieGoal(p: Profile, weightKg: number) {
+  return p.manualKcal ?? calculatedGoal(p, weightKg)
+}
+
+export function macroGrams(kcal: number, m: Macros): Macros {
   return {
     p: Math.round((kcal * m.p) / 100 / 4),
     c: Math.round((kcal * m.c) / 100 / 4),
     f: Math.round((kcal * m.f) / 100 / 9),
   }
 }
+
+/** Gram targets for a day: her own grams if set, otherwise the percentage split of that day's calories. */
+export function macroTargets(p: Profile, kcal: number): Macros {
+  return p.manualMacros ?? macroGrams(kcal, p.macros)
+}
+
+export const macroKcal = (g: Macros) => g.p * 4 + g.c * 4 + g.f * 9
 
 /** Cardio activities with MET values (Compendium of Physical Activities). */
 export const CARDIO: { id: string; label: string; met: number }[] = [
