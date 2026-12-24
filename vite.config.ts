@@ -5,10 +5,12 @@ import { VitePWA } from 'vite-plugin-pwa'
 // Relative base so the same build works on GitHub Pages (/repo/) or any host.
 export default defineConfig({
   base: './',
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // src/lib/update.ts registers it
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Bloom',
@@ -27,6 +29,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Not implied once injectRegister is off; without these a new version waits forever.
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
         globIgnores: ['**/*cyrillic*', '**/*greek*', '**/*vietnamese*'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

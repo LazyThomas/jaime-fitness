@@ -87,6 +87,9 @@ export function Me() {
       >
         Erase all data
       </button>
+      <p className="small mut center" style={{ margin: '4px 0 0' }}>
+        Updated {new Date(__BUILT_AT__).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+      </p>
 
       <Sheet open={editing} onClose={() => setEditing(false)} title="Your goals" full>
         <ProfileForm
